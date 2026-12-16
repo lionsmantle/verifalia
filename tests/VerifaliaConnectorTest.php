@@ -112,7 +112,9 @@ it('collects every entry by following the cursor', function () {
 });
 
 it('makes no extra calls when the snapshot holds every entry', function () {
+    // Live API: a complete 801-entry snapshot carried a cursor but no isTruncated key.
     $mock = new MockClient([MockResponse::make(['overview' => ['id' => 'job-1', 'status' => 'Completed'], 'entries' => [
+        'meta' => ['cursor' => 'ZfDI4D2XY61XqUSY12Q7Fw=='],
         'data' => [['index' => 0, 'inputData' => 'a@example.com', 'classification' => 'Deliverable', 'status' => 'Success']],
     ]])]);
     $api = VerifaliaConnector::fromBearerToken('t')->withMockClient($mock);

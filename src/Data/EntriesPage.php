@@ -11,7 +11,7 @@ final class EntriesPage
 {
     /**
      * @param list<JobEntry> $entries     Entries on this page
-     * @param bool           $isTruncated Whether more entries follow
+     * @param bool           $isTruncated Whether more entries follow (the API may send a cursor even when false)
      * @param ?string        $cursor      Cursor for the next page (ListEmailValidationEntriesRequest)
      */
     public function __construct(
