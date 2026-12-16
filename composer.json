@@ -1,0 +1,31 @@
+{
+    "name": "lionsmantle/verifalia",
+    "description": "Saloon-based client for the Verifalia email verification API",
+    "type": "library",
+    "autoload": {
+        "psr-4": {
+            "LionsMantle\\Verifalia\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "require": {
+        "php": "^8.2",
+        "ext-openssl": "*",
+        "saloonphp/saloon": "^4.0",
+        "saloonphp/rate-limit-plugin": "^2.0"
+    },
+    "require-dev": {
+        "pestphp/pest": "^4.3"
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

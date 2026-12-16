@@ -1,0 +1,8 @@
+.DS_Store
+vendor/
+.env
+*.log
+config/config.php
+config/*.jwt
+config/*.pem
+config/*.key
