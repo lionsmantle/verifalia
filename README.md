@@ -112,7 +112,10 @@ $verifalia = VerifaliaConnector::fromCertificate('/secure/path/verifalia.pem');
 | `ListCertificatesRequest` | `GET /users/{id}/certificates` | `list<Certificate>` |
 | `DeleteCertificateRequest` | `DELETE /users/{id}/certificates/{certId}` | — |
 
-`CreateEmailValidationRequest` accepts plain addresses or entry arrays (`['inputData' => ..., 'custom' => ...]`), plus any job options from the [Verifalia docs](https://verifalia.com/developers/email-verifications/creating-jobs) (`quality`, `deduplication`, `retention`, `callback`, ...).
+> [!IMPORTANT]
+> Map results back to your records with `custom` (or `inputData`), not `index`. Verifalia has been observed returning `index: 0` for every entry.
+
+`CreateEmailValidationRequest` accepts plain addresses or entry arrays (`['inputData' => ..., 'custom' => 'your-row-id']`), plus any job options from the [Verifalia docs](https://verifalia.com/developers/email-verifications/creating-jobs) (`quality`, `deduplication`, `retention`, `callback`, ...).
 
 ## Error Handling
 

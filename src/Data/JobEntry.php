@@ -6,16 +6,20 @@ namespace LionsMantle\Verifalia\Data;
 
 /**
  * One verified email address within a job.
+ *
+ * To map results back to your own rows, send a `custom` value (e.g. your row ID)
+ * with each entry, or match on `inputData`, which echoes the submitted string.
+ * Do not rely on `index`: live responses have returned 0 for every entry.
  */
 final class JobEntry
 {
     /**
-     * @param int                  $index          Zero-based index within the job
+     * @param int                  $index          As returned by the API; documented as the position in the job, but observed as 0 for every entry
      * @param string               $inputData      Submitted input
      * @param string               $classification Deliverable, Undeliverable, Risky or Unknown
      * @param string               $status         Detailed status code, e.g. Success, MailboxDoesNotExist
      * @param ?string              $emailAddress   Normalized address, when recognized
-     * @param ?string              $custom         Custom data echoed back from submission
+     * @param ?string              $custom         Custom data echoed back from submission (max 50 chars); the reliable way to map results to your rows
      * @param array<string, mixed> $raw            Full entry JSON (disposable/role/free flags, suggestions, ...)
      */
     public function __construct(
