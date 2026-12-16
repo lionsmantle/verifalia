@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace LionsMantle\Verifalia;
 
+use LionsMantle\Verifalia\Data\Job;
+use LionsMantle\Verifalia\Data\JobEntry;
+use LionsMantle\Verifalia\Requests\EmailValidations\ListEmailValidationEntriesRequest;
 use Saloon\Contracts\Authenticator;
 use Saloon\Http\Auth\BasicAuthenticator;
 use Saloon\Http\Auth\CertificateAuthenticator;
@@ -16,6 +19,7 @@ use Saloon\RateLimitPlugin\Limit;
 use Saloon\RateLimitPlugin\Stores\MemoryStore;
 use Saloon\RateLimitPlugin\Traits\HasRateLimits;
 use Saloon\Traits\Plugins\AlwaysThrowOnErrors;
+use Saloon\Traits\Plugins\HasTimeout;
 
 /**
  * Connector for the Verifalia REST API (v2.7).
@@ -33,12 +37,19 @@ class VerifaliaConnector extends Connector
 {
     use AlwaysThrowOnErrors;
     use HasRateLimits;
+    use HasTimeout;
 
     /** Base URL for username/password and bearer authentication. */
     public const BASE_URL = 'https://api.verifalia.com/v2.7';
 
     /** Base URL required for TLS mutual (client certificate) authentication. */
     public const CERTIFICATE_BASE_URL = 'https://api-cca.verifalia.com/v2.7';
+
+    /**
+     * Seconds to wait for a response. Must exceed the API's maximum waitTime (30s),
+     * or a long-polling request times out client-side before Verifalia answers.
+     */
+    protected int $requestTimeout = 45;
 
     /**
      * @param Authenticator|null $authenticator Saloon authenticator, or null for unauthenticated calls
@@ -142,5 +153,26 @@ class VerifaliaConnector extends Connector
         $limit->exceeded(
             releaseInSeconds: RetryAfterHelper::parse($response->header('Retry-After')) ?? 1,
         );
+    }
+
+    /**
+     * Every entry of a completed job, following the entries cursor past the first page.
+     *
+     * @return list<JobEntry>
+     */
+    public function allEntries(Job $job): array
+    {
+        $entries = $job->entries;
+        $truncated = $job->entriesTruncated;
+        $cursor = $job->entriesCursor;
+
+        while ($truncated && $cursor !== null) {
+            $page = $this->send(new ListEmailValidationEntriesRequest($job->id, $cursor))->dto();
+            array_push($entries, ...$page->entries);
+            $truncated = $page->isTruncated;
+            $cursor = $page->cursor;
+        }
+
+        return $entries;
     }
 }

@@ -17,8 +17,10 @@ final class Job
      * @param string               $status      InProgress, Completed, Deleted or Expired
      * @param int                  $noOfEntries Number of submitted addresses
      * @param ?float               $progress    0..1 while in progress, when available
-     * @param list<JobEntry>       $entries     Results; empty until completed
-     * @param array<string, mixed> $overview    Full overview JSON
+     * @param list<JobEntry>       $entries          Results; empty until completed, and possibly only the first page
+     * @param array<string, mixed> $overview         Full overview JSON
+     * @param bool                 $entriesTruncated Whether more entries must be fetched (see VerifaliaConnector::allEntries())
+     * @param ?string              $entriesCursor    Cursor to the next page of entries
      */
     public function __construct(
         public readonly string $id,
@@ -27,6 +29,8 @@ final class Job
         public readonly ?float $progress = null,
         public readonly array $entries = [],
         public readonly array $overview = [],
+        public readonly bool $entriesTruncated = false,
+        public readonly ?string $entriesCursor = null,
     ) {
     }
 
@@ -38,14 +42,17 @@ final class Job
     public static function fromArray(array $data): self
     {
         $overview = $data['overview'] ?? $data;
+        $page = EntriesPage::fromArray($data['entries'] ?? []);
 
         return new self(
             (string) $overview['id'],
             (string) $overview['status'],
             (int) ($overview['noOfEntries'] ?? 0),
             isset($overview['progress']['percentage']) ? (float) $overview['progress']['percentage'] : null,
-            array_map(JobEntry::fromArray(...), $data['entries']['data'] ?? []),
+            $page->entries,
             $overview,
+            $page->isTruncated,
+            $page->cursor,
         );
     }
 

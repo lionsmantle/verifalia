@@ -43,6 +43,7 @@ while (!$job->isCompleted()) {
     $job = $api->send(new GetEmailValidationRequest($job->id, waitTime: 30000))->dto();
 }
 
-foreach ($job->entries as $entry) {
+// Large jobs return entries in pages; allEntries() follows the cursor.
+foreach ($api->allEntries($job) as $entry) {
     printf("%-40s %-14s %s\n", $entry->inputData, $entry->classification, $entry->status);
 }

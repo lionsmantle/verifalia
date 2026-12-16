@@ -15,6 +15,7 @@
 - **Three auth methods** — HTTP Basic, bearer tokens (JWT, with TOTP MFA) and TLS mutual auth with an X.509 client certificate
 - **No password at runtime** — log in once, store a 24-hour bearer token or a client certificate, and keep the password out of your app
 - **Built-in rate limiting** — stays under Verifalia's 18 requests/second and transparently waits out `429` responses
+- **Long-polling safe** — the client timeout (45s) sits above Verifalia's maximum `waitTime` (30s)
 - **Typed errors** — `401`, `402` (out of credits), `403` (missing permission) and friends throw Saloon's typed exceptions
 - **Typed results** — jobs, entries, credit balances, tokens and certificates map to small readonly objects
 - **Never reads env or files itself** — credentials are passed in; where you store them is up to you
@@ -43,7 +44,8 @@ while (! $job->isCompleted()) {
     $job = $verifalia->send(new GetEmailValidationRequest($job->id, waitTime: 30000))->dto();
 }
 
-foreach ($job->entries as $entry) {
+// allEntries() follows the entries cursor, so large jobs come back complete.
+foreach ($verifalia->allEntries($job) as $entry) {
     echo "{$entry->inputData}: {$entry->classification} ({$entry->status})\n";
 }
 ```
@@ -104,6 +106,7 @@ $verifalia = VerifaliaConnector::fromCertificate('/secure/path/verifalia.pem');
 | `GetCreditsBalanceRequest` | `GET /credits/balance` | `CreditsBalance` |
 | `CreateEmailValidationRequest` | `POST /email-validations` | `Job` |
 | `GetEmailValidationRequest` | `GET /email-validations/{id}` | `Job` |
+| `ListEmailValidationEntriesRequest` | `GET /email-validations/{id}/entries` | `EntriesPage` |
 | `DeleteEmailValidationRequest` | `DELETE /email-validations/{id}` | — |
 | `UploadCertificateRequest` | `POST /users/{id}/certificates` | `Certificate` |
 | `ListCertificatesRequest` | `GET /users/{id}/certificates` | `list<Certificate>` |

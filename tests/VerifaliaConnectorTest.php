@@ -1,6 +1,8 @@
 <?php
 
 use LionsMantle\Verifalia\Auth\ClientCertificate;
+use LionsMantle\Verifalia\Requests\EmailValidations\GetEmailValidationRequest;
+use LionsMantle\Verifalia\Requests\EmailValidations\ListEmailValidationEntriesRequest;
 use LionsMantle\Verifalia\Requests\Credits\GetCreditsBalanceRequest;
 use LionsMantle\Verifalia\VerifaliaConnector;
 use Saloon\Exceptions\Request\Statuses\PaymentRequiredException;
@@ -81,4 +83,40 @@ it('limits requests to 18 per second', function () {
 
     expect($limits[0]->getAllow())->toBe(18)
         ->and($limits[0]->getShouldSleep())->toBeTrue();
+});
+
+it('waits longer than the maximum API waitTime', function () {
+    $pending = VerifaliaConnector::fromBearerToken('t')->createPendingRequest(new GetEmailValidationRequest('job-1', waitTime: 30000));
+
+    expect($pending->config()->get('timeout'))->toBeGreaterThan(30);
+});
+
+it('collects every entry by following the cursor', function () {
+    $entry = fn (int $i) => ['index' => $i, 'inputData' => "u{$i}@example.com", 'classification' => 'Deliverable', 'status' => 'Success'];
+    $mock = new MockClient([
+        MockResponse::make(['overview' => ['id' => 'job-1', 'status' => 'Completed', 'noOfEntries' => 5], 'entries' => [
+            'meta' => ['isTruncated' => true, 'cursor' => 'c1'], 'data' => [$entry(0), $entry(1)],
+        ]]),
+        MockResponse::make(['meta' => ['isTruncated' => true, 'cursor' => 'c2'], 'data' => [$entry(2), $entry(3)]]),
+        MockResponse::make(['meta' => ['isTruncated' => false], 'data' => [$entry(4)]]),
+    ]);
+    $api = VerifaliaConnector::fromBearerToken('t')->withMockClient($mock);
+
+    $job = $api->send(new GetEmailValidationRequest('job-1'))->dto();
+    $entries = $api->allEntries($job);
+
+    expect($job->entriesTruncated)->toBeTrue()
+        ->and(array_map(fn ($e) => $e->index, $entries))->toBe([0, 1, 2, 3, 4]);
+    $mock->assertSent(fn ($request) => $request instanceof ListEmailValidationEntriesRequest && $request->query()->get('cursor') === 'c2');
+    $mock->assertSentCount(3);
+});
+
+it('makes no extra calls when the snapshot holds every entry', function () {
+    $mock = new MockClient([MockResponse::make(['overview' => ['id' => 'job-1', 'status' => 'Completed'], 'entries' => [
+        'data' => [['index' => 0, 'inputData' => 'a@example.com', 'classification' => 'Deliverable', 'status' => 'Success']],
+    ]])]);
+    $api = VerifaliaConnector::fromBearerToken('t')->withMockClient($mock);
+
+    expect($api->allEntries($api->send(new GetEmailValidationRequest('job-1'))->dto()))->toHaveCount(1);
+    $mock->assertSentCount(1);
 });
