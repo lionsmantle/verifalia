@@ -87,7 +87,7 @@ function loadToken(array $config): BearerToken
 function login(array $config): BearerToken
 {
     $username = prompt('Verifalia username', default: (string) ($config['username'] ?? ''));
-    $password = prompt('Password', hidden: true);
+    $password = ($config['password'] ?? '') ?: prompt('Password', hidden: true);
 
     $token = (new VerifaliaConnector())->send(new CreateTokenRequest($username, $password))->dto();
 
