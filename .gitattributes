@@ -1,0 +1,9 @@
+# Keep `composer require` installs lean: these stay in the repo but not in dist archives.
+/.gitattributes  export-ignore
+/.gitignore      export-ignore
+/bin             export-ignore
+/config          export-ignore
+/dev             export-ignore
+/tests           export-ignore
+/phpunit.xml     export-ignore
+/CLAUDE.md       export-ignore

@@ -2,6 +2,15 @@
     "name": "lionsmantle/verifalia",
     "description": "Saloon-based client for the Verifalia email verification API",
     "type": "library",
+    "keywords": [
+        "verifalia",
+        "email-verification",
+        "email-validation",
+        "saloon",
+        "api-client"
+    ],
+    "homepage": "https://github.com/lionsmantle/verifalia",
+    "license": "MIT",
     "autoload": {
         "psr-4": {
             "LionsMantle\\Verifalia\\": "src/"
@@ -27,5 +36,8 @@
         }
     },
     "minimum-stability": "dev",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "scripts": {
+        "test": "pest"
+    }
 }
